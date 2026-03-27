@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ogrenci {
+  id          String   @id @default(cuid())
+  ogrenciNo   String   @unique
+  tcKimlik    String
+  adSoyad     String
+  program     Program
+  sifre       String
+  aktif       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  kayitlar     Kayit[]
+  ilerlemeler  Ilerleme[]
+  sertifikalar Sertifika[]
+}
+
+model Ogretmen {
+  id        String   @id @default(cuid())
+  sicilNo   String   @unique
+  adSoyad   String
+  unvan     String   @default("Öğr. Gör.")
+  program   Program?
+  sifre     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  kurslar Kurs[]
+}
+
+enum Program {
+  BILGISAYAR_TEKNOLOJILERI
+  MUHASEBE_VERGI
+  ELEKTRIK_ELEKTRONIK
+  TURIZM_OTELCILIK
+}
+
+model Kurs {
+  id          String   @id @default(cuid())
+  baslik      String
+  aciklama    String?
+  program     Program
+  ogretmenId  String
+  ogretmen    Ogretmen @relation(fields: [ogretmenId], references: [id])
+  yayinda     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  dersler      Ders[]
+  kayitlar     Kayit[]
+  sertifikalar Sertifika[]
+}
+
+model Ders {
+  id        String   @id @default(cuid())
+  kursId    String
+  kurs      Kurs     @relation(fields: [kursId], references: [id], onDelete: Cascade)
+  baslik    String
+  videoUrl  String
+  sure      Int
+  sira      Int
+  createdAt DateTime @default(now())
+
+  ilerlemeler Ilerleme[]
+}
+
+model Kayit {
+  id        String   @id @default(cuid())
+  ogrenciId String
+  kursId    String
+  ogrenci   Ogrenci  @relation(fields: [ogrenciId], references: [id])
+  kurs      Kurs     @relation(fields: [kursId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([ogrenciId, kursId])
+}
+
+model Ilerleme {
+  id        String   @id @default(cuid())
+  ogrenciId String
+  dersId    String
+  ogrenci   Ogrenci  @relation(fields: [ogrenciId], references: [id])
+  ders      Ders     @relation(fields: [dersId], references: [id], onDelete: Cascade)
+  izlendi   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([ogrenciId, dersId])
+}
+
+model Sertifika {
+  id        String   @id @default(cuid())
+  ogrenciId String
+  kursId    String
+  ogrenci   Ogrenci  @relation(fields: [ogrenciId], references: [id])
+  kurs      Kurs     @relation(fields: [kursId], references: [id])
+  verildiAt DateTime @default(now())
+
+  @@unique([ogrenciId, kursId])
+}
